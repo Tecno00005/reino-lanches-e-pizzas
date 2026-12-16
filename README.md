@@ -33,4 +33,13 @@ node ferramentas/atualizar-cardapio.mjs
 | Nome e cor de cada sala do cardápio | `SALAS`, em `js/app.js` |
 | Regras de preço, horário e mensagem do WhatsApp | `js/loja.js` |
 | Desenhos em pixel | `js/sprites.js` |
-| Cena e jogo da abertura | `js/cena.js` |
+| Cena e jogo da abertura (fases, velocidade, vidas) | `js/cena.js` |
+| Música, trilha e efeitos do jogo | `js/som.js` |
+
+Depois de mudar qualquer arquivo de `css/` ou `js/`, aumente o número de `?v=` no começo do `index.html`. Sem isso, quem visitou o site há pouco pode misturar arquivo novo com antigo.
+
+## Música
+
+`assets/som/taverna.mp3` é uma jiga original, composta e sintetizada por `ferramentas/musica.py`, sem gravação nem melodia de terceiros. Ela toca no site; ao começar o jogo, para e dá lugar à trilha de fliperama. O ícone de som no topo silencia as duas.
+
+O script gera um WAV (`python ferramentas/musica.py taverna.wav`, precisa de numpy), que depois é convertido em MP3. O trecho que se repete começa em 0,5 s e dura 2.688.000 amostras a 44.100 Hz, valores usados em `js/som.js`.

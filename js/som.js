@@ -1,19 +1,136 @@
-// Efeitos sonoros de fliperama gerados na hora. Começam desligados; o visitante liga no botão do topo.
-let ctx, ligado = localStorage.getItem('reino.som') === '1';
+// Sons do site. Navegando, toca a música da taverna. No jogo ela para e entram a trilha de fliperama e os efeitos.
+// Começa ligado. Como os navegadores só liberam áudio depois de um toque, a música entra no primeiro toque da visita.
+
+const CHAVE = 'reino.musica', ARQUIVO = 'assets/som/taverna.mp3';
+const INICIO = 0.5, VOLTA = 2688000 / 44100; // trecho exato que se repete (o arquivo tem sobra dos dois lados)
+const VOLUME = 0.42;
+
+const guardado = () => { try { return localStorage.getItem(CHAVE); } catch { return null; } };
+let ligado = guardado() !== '0', modo = 'site'; // site | jogo | quieto (pausa e fim de jogo: só efeitos)
+let ctx, mestre, baixando, taverna, toca, posicao = 0, dormir;
+
+function abrir() {
+  if (!ctx) {
+    const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return;
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // iPhone: não corta a música que a pessoa já ouve
+    ctx = new Audio(); mestre = ctx.createGain(); mestre.gain.value = 0; mestre.connect(ctx.destination);
+  }
+  acertar();
+}
+
+function baixar() {
+  baixando ??= (async () => {
+    const r = await fetch(ARQUIVO); if (!r.ok) throw new Error(r.status);
+    taverna = await ctx.decodeAudioData(await r.arrayBuffer()); acertar();
+  })().catch(() => { baixando = undefined; }); // sem rede: tenta de novo no próximo toque
+}
+
+function entrarTaverna() {
+  if (toca) return; if (!taverna) return baixar();
+  const fonte = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+  fonte.buffer = taverna; fonte.loop = true; fonte.loopStart = INICIO; fonte.loopEnd = INICIO + VOLTA;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(VOLUME, t + 1.1);
+  fonte.connect(g).connect(mestre); fonte.start(t, INICIO + posicao); toca = { fonte, g, desde: t - posicao };
+}
+function sairTaverna() {
+  if (!toca) return; const t = ctx.currentTime;
+  posicao = (t - toca.desde) % VOLTA; // volta de onde parou
+  toca.g.gain.cancelScheduledValues(t); toca.g.gain.setTargetAtTime(0, t, 0.09); toca.fonte.stop(t + 0.6); toca = null;
+}
+
+// põe tudo no estado certo para: som ligado ou não, aba visível ou não, site ou jogo
+function acertar() {
+  if (!ctx) return; clearTimeout(dormir);
+  const t = ctx.currentTime;
+  if (!ligado || document.hidden) {
+    pararTrilha(); mestre.gain.cancelScheduledValues(t); mestre.gain.setTargetAtTime(0, t, 0.05);
+    if (document.hidden) ctx.suspend(); else dormir = setTimeout(() => { if (!ligado || document.hidden) ctx.suspend(); }, 350);
+    return;
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  mestre.gain.cancelScheduledValues(t); mestre.gain.setTargetAtTime(1, t, 0.04);
+  if (modo === 'site') { pararTrilha(); entrarTaverna(); } else { sairTaverna(); if (modo === 'jogo') tocarTrilha(); else pararTrilha(); }
+}
+
+// ---------- efeitos do jogo ----------
 const nota = (f, ini, dur, tipo = 'square', vol = 0.05, ate) => {
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + ini;
   o.type = tipo; o.frequency.setValueAtTime(f, t); if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur);
+  o.connect(g).connect(mestre); o.start(t); o.stop(t + dur);
 };
+const escala = (notas, passo, dur, tipo, vol) => notas.forEach((f, i) => nota(f, i * passo, dur, tipo, vol));
 const EFEITOS = {
-  clique: () => nota(520, 0, 0.05),
-  moeda: () => { nota(988, 0, 0.07); nota(1319, 0.07, 0.28); },
+  moeda: () => { nota(988, 0, 0.07); nota(1319, 0.07, 0.24); },
+  arco: () => escala([1047, 1319, 1568, 2093], 0.06, 0.14, 'square', 0.04),
   pulo: () => nota(260, 0, 0.16, 'square', 0.04, 620),
-  fim: () => [392, 330, 262, 196].forEach((f, i) => nota(f, i * 0.13, 0.16, 'triangle', 0.09)),
-  fanfarra: () => [523, 523, 523, 698, 880].forEach((f, i) => nota(f, [0, 0.1, 0.2, 0.32, 0.5][i], i === 4 ? 0.5 : 0.12, 'square', 0.05)),
-  giro: () => nota(300 + Math.random() * 200, 0, 0.03, 'square', 0.025),
+  dano: () => { nota(320, 0, 0.3, 'sawtooth', 0.09, 70); chiado(ctx.currentTime, 0.16, 0.12, 900); },
+  escudo: () => escala([392, 523, 784], 0.07, 0.2, 'triangle', 0.12),
+  quebra: () => { chiado(ctx.currentTime, 0.2, 0.14, 2600); nota(700, 0, 0.22, 'triangle', 0.1, 180); },
+  ima: () => { nota(330, 0, 0.12, 'triangle', 0.11, 660); nota(440, 0.12, 0.2, 'triangle', 0.11, 880); },
+  vida: () => escala([659, 784, 1319, 1047, 1175, 1568], 0.08, 0.14, 'square', 0.045),
+  entrega: () => [523, 523, 523, 698, 880].forEach((f, i) => nota(f, [0, 0.1, 0.2, 0.32, 0.5][i], i === 4 ? 0.5 : 0.12, 'square', 0.06)),
+  fim: () => escala([392, 330, 262, 196], 0.14, 0.2, 'triangle', 0.14),
+  recorde: () => escala([523, 659, 784, 1047, 784, 1047, 1319], 0.1, 0.2, 'square', 0.05),
 };
-export function tocar(n) { if (!ligado) return; try { ctx ??= new AudioContext(); ctx.resume(); EFEITOS[n]?.(); } catch { /* sem áudio neste aparelho */ } }
+export function tocar(n) { if (ligado && modo !== 'site' && ctx?.state === 'running') EFEITOS[n]?.(); }
+
+let ruido;
+function chiado(t, dur, vol, freq) {
+  if (!ruido) { ruido = ctx.createBuffer(1, ctx.sampleRate * 0.4, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = ruido; f.type = 'highpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(mestre); s.start(t, 0, dur);
+}
+
+// ---------- trilha do jogo: a mesma jiga da taverna, em 8 bits ----------
+const JIGA = ['d2 A d e f', 'e2 c c2 e', 'd2 A F2 A', 'G2 E C2 E', 'D2 F A2 d', 'c2 e g2 e', 'f e d c2 e', 'd3 d2 A', 'd2 A d e f', 'e2 c c2 e', 'd2 A F2 A', 'G2 E C2 E', 'D2 F A2 d', 'c2 e g2 e', 'f e d c B c', 'd3 d2 e',
+  'a2 f f g a', 'g2 e e f g', 'f2 d d e f', 'e2 c A2 c', 'B2 d g2 d', 'c2 e g2 e', 'f e d c B c', 'd2 A d2 e', 'a2 f f g a', 'g2 e e f g', 'f2 d d e f', 'e2 c A2 c', 'B2 d g2 d', 'c2 e g2 e', 'f g f e d c', 'd3 d3'];
+const BAIXO = 'D C D C D C A D D C D C D C A D F C D A G C A D F C D A G C A D'.split(' ');
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, GRAVE = { C: 48, D: 50, F: 41, G: 43, A: 45 };
+const PARTITURA = JIGA.map(c => { const col = Array(6).fill(null); let p = 0; for (const n of c.split(' ')) { const d = +n.slice(1) || 1, l = n[0]; col[p] = [(l === l.toLowerCase() ? 72 : 60) + SEMI[l.toUpperCase()], d]; p += d; } return col; });
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+let relogio, colcheia, proxima, fase = 1, bus, pulso;
+
+function agendar() {
+  const d = 20 / Math.min(168, 128 + fase * 6), tom = Math.min(5, fase - 1); // a cada fase, um pouco mais rápida e mais aguda
+  while (proxima < ctx.currentTime + 0.2) {
+    const c = Math.floor(colcheia / 6) % 32, p = colcheia % 6, n = PARTITURA[c][p], t = proxima;
+    const voz = (m, dur, vol, onda) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); if (onda) o.type = onda; else o.setPeriodicWave(pulso);
+      o.frequency.value = hz(m + tom); g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
+    };
+    if (n) { voz(n[0], n[1] * d * 0.9, 0.05); if (c >= 16) voz(n[0] - 12, n[1] * d * 0.9, 0.018); }
+    if (p === 0 || p === 3) voz(GRAVE[BAIXO[c]] + (p ? 12 : 0), d * 1.7, 0.1, 'triangle');
+    if (p === 2 || p === 5) voz(GRAVE[BAIXO[c]] + 19, d * 0.5, 0.02);
+    if (p === 0) nota(140, t - ctx.currentTime, 0.1, 'triangle', 0.14, 48); else chiado(t, p === 3 ? 0.07 : 0.025, p === 3 ? 0.035 : 0.014, p === 3 ? 1800 : 6000);
+    colcheia++; proxima += d;
+  }
+}
+function tocarTrilha() {
+  if (relogio) return;
+  if (!pulso) { const n = 24, re = new Float32Array(n), im = new Float32Array(n); for (let i = 1; i < n; i++) im[i] = (2 / (i * Math.PI)) * Math.sin(i * Math.PI * 0.25); pulso = ctx.createPeriodicWave(re, im); }
+  bus = ctx.createGain(); bus.gain.value = 0.8; bus.connect(mestre); colcheia = 0; proxima = ctx.currentTime + 0.35; relogio = setInterval(agendar, 50);
+}
+function pararTrilha() { if (!relogio) return; clearInterval(relogio); relogio = 0; const b = bus; b.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => b.disconnect(), 400); }
+
+// ---------- para o site usar ----------
 export const somLigado = () => ligado;
-export function alternarSom() { ligado = !ligado; localStorage.setItem('reino.som', ligado ? '1' : '0'); tocar('moeda'); return ligado; }
+export const faseSom = f => { fase = f; };
+export function modoSom(m) { modo = m; if (ligado && m !== 'site') abrir(); else acertar(); }
+export function alternarSom() {
+  const calado = ctx?.state !== 'running'; // ligado, mas o navegador ainda não deixou tocar: o primeiro toque no ícone começa a música
+  if (!(ligado && calado)) ligado = !ligado;
+  try { localStorage.setItem(CHAVE, ligado ? '1' : '0'); } catch { /* navegação privada */ }
+  if (ligado) abrir(); else acertar();
+  return ligado;
+}
+export function prepararSom() {
+  const liberar = e => { if (ligado && ctx?.state !== 'running' && !e.target.closest?.('#som')) abrir(); };
+  for (const g of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(g, liberar, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', acertar);
+  if (!ligado || navigator.connection?.saveData) return; // com economia de dados, a música só baixa no primeiro toque
+  const cedo = () => { if (ligado) abrir(); }; // deixa a música pronta e já toca se o navegador permitir
+  if (document.readyState === 'complete') setTimeout(cedo, 800); else addEventListener('load', () => setTimeout(cedo, 800));
+}

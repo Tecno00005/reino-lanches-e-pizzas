@@ -23,9 +23,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Jacquard+24&family=Jersey+20&display=swap">
-<link rel="stylesheet" href="css/estilo.css">
+<!-- Ao publicar mudança em css ou js, aumente o número de ?v= em todas as linhas abaixo: assim ninguém mistura arquivo novo com antigo. -->
+<link rel="stylesheet" href="css/estilo.css?v=2">
+<script type="importmap">{ "imports": { "./js/som.js": "./js/som.js?v=2", "./js/cena.js": "./js/cena.js?v=2", "./js/sprites.js": "./js/sprites.js?v=2", "./js/loja.js": "./js/loja.js?v=2", "./js/transformar.js": "./js/transformar.js?v=2" } }</script>
 <link rel="preload" href="data/cardapio.json" as="fetch" crossorigin="anonymous">
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </head>
 <body>
 <a class="pular" href="#cardapio">Ir para o cardápio</a>
@@ -62,14 +64,25 @@
       </div>
     </div>
     <div class="placar" id="placar" hidden>
-      <span>Pontos <b id="pontos">0</b></span><span>Moedas <b id="moedas">0</b></span><span>Recorde <b id="recorde">0</b></span>
-      <button type="button" class="bt bt-pedra bt-mini" id="sair-jogo">Sair</button>
+      <span class="vidas" id="vidas" role="img" aria-label="3 vidas"></span>
+      <span class="pl-pts"><b id="pontos">0</b><span>pontos</span></span>
+      <span class="pl-moedas"><i class="px" data-px="moeda1"></i><b id="moedas">0</b></span>
+      <span class="pl-rec">Recorde <b id="recorde">0</b></span>
+      <span class="pl-bts"><button type="button" class="bt bt-pedra bt-mini" id="pausar">Pausar</button><button type="button" class="bt bt-pedra bt-mini" id="sair-jogo">Sair</button></span>
+      <div class="pl-via"><span id="fase-n">Fase 1</span><div class="trajeto" id="trajeto" aria-hidden="true"><i class="px" data-px="pizza"></i><i class="px" data-px="castelo"></i></div><span class="poder" id="poder" hidden></span></div>
     </div>
-    <p class="dica" id="dica" hidden>Toque na tela ou aperte espaço para pular</p>
+    <p class="dica" id="dica" hidden>Toque ou aperte espaço para pular.<br>Segure para pular mais alto.</p>
+    <div class="anuncio" id="anuncio" role="status" hidden></div>
+    <div class="fim" id="pausa" hidden>
+      <p class="fim-t">Pausa</p>
+      <p>A pizza está segura. Continue quando quiser.</p>
+      <div class="botoes"><button type="button" class="bt bt-ouro" id="continuar">Continuar</button><button type="button" class="bt bt-pedra" id="sair-pausa">Sair do jogo</button></div>
+    </div>
     <div class="fim" id="fim" hidden>
       <p class="fim-t">A pizza caiu!</p>
       <p id="fim-pts"></p>
-      <div class="botoes"><button type="button" class="bt bt-ouro" id="de-novo">Tentar de novo</button><a class="bt bt-pedra" href="#cardapio" id="fim-cardapio">Ver o cardápio</a></div>
+      <p class="fim-rec" id="fim-rec"></p>
+      <div class="botoes"><button type="button" class="bt bt-ouro" id="de-novo">Tentar de novo</button><button type="button" class="bt bt-zap" id="desafiar">Desafiar amigo</button><a class="bt bt-pedra" href="#cardapio" id="fim-cardapio">Ver o cardápio</a></div>
     </div>
   </section>
 

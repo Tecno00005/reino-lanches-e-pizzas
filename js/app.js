@@ -1,7 +1,7 @@
 import { D, carregar, atualizar, ouvir, foto, reais, situacao, semana, unitario, faltas, detalhes, sacola, validos, quantos, subtotal, guardar, mudarQtd, esvaziar, perfil, salvarPerfil, pedidos, registrarPedido, apagarTudo, recorde, lgpd, taxa, COMO, mensagem, zapLink } from './loja.js';
 import { url, brasao, pizza, tijolos } from './sprites.js';
 import { criarCena } from './cena.js';
-import { tocar, alternarSom, somLigado } from './som.js';
+import { tocar, alternarSom, somLigado, modoSom, faseSom, prepararSom } from './som.js';
 import { ORIGEM, semAcento } from './transformar.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -29,8 +29,8 @@ const sala = id => SALAS[id] || { px: 'bauAberto', apelido: 'Novidade no Reino',
 // ---------- imagens ----------
 const desenho = p => (p.tam ? pizza([`${p.desc} ${p.nome}`]) : brasao(p.nome, sala(p.cat).px));
 function imagem(p, { n = 0, alt = '', extra = '' } = {}) {
-  const i = p.imgs[n];
-  return i ? `<img src="${esc(foto(i))}" data-reserva="${esc(ORIGEM)}/images/empresa/${esc(i)}" data-p="${p.id}" alt="${esc(alt)}" loading="lazy" decoding="async" ${extra}>`
+  const i = p.imgs[n], quando = sala(p.cat).tipo === 'pocao' ? 'loading="eager" fetchpriority="low"' : 'loading="lazy"';
+  return i ? `<img src="${esc(foto(i))}" data-reserva="${esc(ORIGEM)}/images/empresa/${esc(i)}" data-p="${p.id}" alt="${esc(alt)}" ${quando} decoding="async" ${extra}>`
     : `<img class="pixel" src="${desenho(p)}" alt="${esc(alt)}" ${extra}>`;
 }
 // se a foto local falhar, tenta a da loja; se falhar também, usa o desenho
@@ -101,7 +101,9 @@ function desenharLoja() {
 // ---------- janelas (o botão voltar do celular fecha a janela) ----------
 let aberta = null;
 const ENDERECO = location.pathname;
+let pausarJogo = () => {};
 function abrir(d, q = '') {
+  pausarJogo();
   if (aberta && aberta !== d) aberta.close();
   if (!d.open) d.showModal();
   aberta = d;
@@ -154,7 +156,7 @@ function abrirFicha(id, item) {
       ${g}<label class="campo">Alguma observação?<textarea id="obs" maxlength="240" placeholder="Ex.: sem cebola">${esc(it.obs)}</textarea></label></div></div>
     <div class="ficha-pe"><div class="qtd"><button type="button" data-q="-1" aria-label="Diminuir quantidade">-</button><output id="f-q"></output><button type="button" data-q="1" aria-label="Aumentar quantidade">+</button></div><button type="button" class="bt bt-ouro" id="adicionar"></button></div>`;
   listarSabores(); pintarFicha(); pintarFoto();
-  abrir(FICHA, `?c=${p.id}`); tocar('clique');
+  abrir(FICHA, `?c=${p.id}`);
   $('.ficha-corpo', FICHA).scrollTop = 0; $('.ficha-rola', FICHA).scrollTop = 0;
 }
 const grupo = (id, t, corpo, nota = '') => `<div class="grupo" id="grupo-${id}" role="group" aria-labelledby="gt-${id}"><div class="grupo-t" id="gt-${id}">${esc(t)}<span></span></div>${nota ? `<p>${nota}</p>` : ''}${corpo}</div>`;
@@ -207,7 +209,7 @@ FICHA.addEventListener('change', e => {
     else { it.esc[g] ??= {}; if (checked) it.esc[g][v] = 1; else delete it.esc[g][v]; }
     if (!Object.keys(it.esc[g]).length) delete it.esc[g];
   } else return;
-  tocar('clique'); pintarFicha();
+  pintarFicha();
 });
 FICHA.addEventListener('input', e => { if (e.target.id === 'obs') { const v = e.target.value.trim(); if (v) F.item.obs = v; else delete F.item.obs; } });
 FICHA.addEventListener('click', e => {
@@ -226,7 +228,7 @@ FICHA.addEventListener('click', e => {
       $('input, button', g)?.focus({ preventScroll: true }); recado(`Falta escolher ${f[0].texto}`); return;
     }
     const de = b.getBoundingClientRect(), novo = !F.item.uid; guardar(F.item); fechar();
-    recado(novo ? `${F.p.nome} foi para a sacola` : 'Item atualizado'); tocar('moeda'); moedasVoando(de);
+    recado(novo ? `${F.p.nome} foi para a sacola` : 'Item atualizado'); moedasVoando(de);
   }
 });
 
@@ -325,7 +327,7 @@ function mostrar(t) {
   if (t === 'bobo') return bobo();
   tela = t; LAT.innerHTML = TELAS[t](); abrir(LAT);
   if (t === 'busca') { buscar(''); $('#q').focus(); }
-  tocar('clique');
+ 
 }
 /** Redesenha mantendo rolagem e foco (usado quando a sacola muda com o painel aberto). */
 function redesenhar() {
@@ -345,7 +347,7 @@ LAT.addEventListener('input', e => {
 });
 LAT.addEventListener('submit', e => {
   e.preventDefault();
-  if (e.target.id === 'form-perfil') { salvarPerfil(dados(e.target)); C = {}; recado('Perfil salvo neste aparelho'); tocar('moeda'); fechar(); }
+  if (e.target.id === 'form-perfil') { salvarPerfil(dados(e.target)); C = {}; recado('Perfil salvo neste aparelho'); fechar(); }
 });
 async function enviar() {
   const f = $('#form-final'); C = { ...C, ...dados(f) };
@@ -360,7 +362,7 @@ async function enviar() {
   window.open(C.link, '_blank', 'noopener');
   registrarPedido({ data: new Date().toISOString(), como: C.como, total: subtotal() + (taxa(C) || 0), itens, linhas: itens.map(i => `${i.qtd}x ${D.porId.get(i.id).nome}`) });
   const { nome, fone, bairro, rua, numero, compl, ref } = C; salvarPerfil({ ...perfil(), nome, fone, ...(C.como === 'entrega' ? { bairro, rua, numero, compl, ref } : {}) });
-  tocar('fanfarra'); mostrar('enviado');
+  mostrar('enviado');
 }
 
 // ---------- o bobo da corte escolhe ----------
@@ -370,9 +372,8 @@ function bobo() {
   let p; const fita = $('.rolo-fita', j), s = $('.sorteado', j);
   const girar = async () => {
     const r = Array.from({ length: 16 }, um); p = r[15]; fita.innerHTML = r.map(q => imagem(q).replace('loading="lazy"', '')).join(''); s.textContent = 'Girando...'; $('#quero').disabled = $('#girar').disabled = true;
-    const bip = setInterval(() => tocar('giro'), 90);
     await fita.animate([{ transform: 'translateY(0)' }, { transform: `translateY(-${216 * 15}px)` }], { duration: calmo() ? 1 : 2300, easing: 'cubic-bezier(.12,.7,.1,1)', fill: 'forwards' }).finished.catch(() => {});
-    clearInterval(bip); if (!j.open) return; tocar('fanfarra'); s.innerHTML = `<strong>${esc(p.nome)}</strong>${esc(D.categorias.find(c => c.id === p.cat).nome)}, ${semPreco(p) ? 'a partir de ' : ''}${reais(p.menor)}`; $('#quero').disabled = $('#girar').disabled = false;
+    if (!j.open) return; s.innerHTML = `<strong>${esc(p.nome)}</strong>${esc(D.categorias.find(c => c.id === p.cat).nome)}, ${semPreco(p) ? 'a partir de ' : ''}${reais(p.menor)}`; $('#quero').disabled = $('#girar').disabled = false;
   };
   $('#girar').onclick = girar; $('#quero').onclick = () => abrirFicha(p.id);
   tela = ''; abrir(j); girar();
@@ -385,8 +386,8 @@ document.addEventListener('click', e => {
   else if (d.abrir) mostrar(d.abrir);
   else if ('fechar' in d) fechar();
   else if (d.ir) { fechar(); setTimeout(() => document.getElementById(d.ir).scrollIntoView(), 60); }
-  else if (d.mais) { mudarQtd(d.mais, 1); tocar('clique'); }
-  else if (d.menos) { mudarQtd(d.menos, -1); tocar('clique'); }
+  else if (d.mais) { mudarQtd(d.mais, 1); }
+  else if (d.menos) { mudarQtd(d.menos, -1); }
   else if (d.tirar) mudarQtd(d.tirar, -999);
   else if (d.editar) { const i = sacola.find(q => q.uid === d.editar); if (i) abrirFicha(i.id, i); }
   else if ('esvaziar' in d) { if (d.certeza) esvaziar(); else { d.certeza = 1; b.textContent = 'Toque de novo para esvaziar'; } }
@@ -404,24 +405,52 @@ function pintarBolsa() {
 
 // ---------- jogo da abertura ----------
 function jogo() {
-  const raiz = $('#inicio'), cena = criarCena($('#cena'), {
-    aoPontuar: (p, m) => { $('#pontos').textContent = p; $('#moedas').textContent = m; if (p > 12) $('#dica').hidden = true; },
-    aoPular: () => tocar('pulo'), aoMoeda: () => tocar('moeda'),
-    aoTerminar: (p, m) => {
-      const antes = recorde(), r = recorde(p); tocar('fim'); $('#recorde').textContent = r; $('#dica').hidden = true;
-      setTimeout(() => { if (cena.modo !== 'fim') return; $('#fim-pts').textContent = `${p} pontos e ${m} ${m === 1 ? 'moeda' : 'moedas'}. ${p > antes ? 'Novo recorde!' : `Seu recorde é ${r}.`}`; $('#fim').hidden = false; $('#de-novo').focus({ preventScroll: true }); }, 700);
+  const raiz = $('#inicio'), ver = (id, sim) => { $(id).hidden = !sim; };
+  let pulos = 0, fim;
+  const anunciar = (titulo, texto) => { const a = $('#anuncio'); a.innerHTML = `<strong>${esc(titulo)}</strong><span>${esc(texto)}</span>`; a.hidden = false; a.classList.remove('entra'); void a.offsetWidth; a.classList.add('entra'); };
+  const AO = {
+    pontos: ({ pts, moedas }) => { $('#pontos').textContent = pts; $('#moedas').textContent = moedas; },
+    vidas: n => { const v = $('#vidas'); v.innerHTML = [0, 1, 2].map(i => px(i < n ? 'coracao' : 'coracaoVazio')).join(''); v.setAttribute('aria-label', `${n} ${n === 1 ? 'vida' : 'vidas'}`); v.classList.remove('bate'); void v.offsetWidth; v.classList.add('bate'); },
+    fase: ({ fase, nome }) => { faseSom(fase); $('#fase-n').textContent = `Fase ${fase}`; anunciar(`Fase ${fase}`, nome); },
+    entrega: ({ valor, fase, nome }) => { tocar('entrega'); ver('#dica', false); faseSom(fase); $('#fase-n').textContent = `Fase ${fase}`; anunciar('Pizza entregue!', `+${valor} pontos. Fase ${fase}: ${nome}`); },
+    trajeto: v => { const n = Math.round(v * 100); if (n !== AO.antes) { AO.antes = n; $('#trajeto').style.setProperty('--v', `${n}%`); } },
+    poder: p => { const e = $('#poder'); e.hidden = !p; if (p) e.innerHTML = px(p) + (p === 'ima' ? 'Ímã' : 'Escudo'); },
+    pulo: () => { tocar('pulo'); if (++pulos === 3) ver('#dica', false); },
+    pausa: () => { modoSom('quieto'); ver('#pausa', true); ver('#dica', false); ver('#anuncio', false); $('#continuar').focus({ preventScroll: true }); },
+    fim: ({ pts, moedas, entregas }) => {
+      const antes = recorde(), r = recorde(pts), novo = pts > antes; fim = { pts, entregas }; tocar('fim'); modoSom('quieto'); ver('#dica', false); ver('#pausar', false); ver('#poder', false);
+      setTimeout(() => {
+        if (cena.modo !== 'fim') return; const qt = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+        $('#fim-pts').innerHTML = `<b>${pts}</b> pontos<br>${qt(entregas, 'pizza entregue', 'pizzas entregues')} e ${qt(moedas, 'moeda', 'moedas')}`; $('#fim-rec').textContent = novo ? 'Novo recorde!' : `Seu recorde é ${r}`; $('#fim-rec').classList.toggle('novo', novo);
+        if (novo) tocar('recorde'); $('#recorde').textContent = r; ver('#fim', true); $('#de-novo').focus({ preventScroll: true });
+      }, 1100);
     },
-  });
-  const comecar = () => { raiz.classList.add('jogando'); $('#placar').hidden = false; $('#dica').hidden = false; $('#fim').hidden = true; $('#recorde').textContent = recorde(); scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' }); cena.jogar(); document.activeElement?.blur(); };
-  const parar = () => { raiz.classList.remove('jogando'); $('#placar').hidden = $('#dica').hidden = $('#fim').hidden = true; cena.parar(); };
-  $('#jogar').onclick = comecar; $('#de-novo').onclick = comecar; $('#sair-jogo').onclick = parar; $('#fim-cardapio').addEventListener('click', parar);
-  raiz.addEventListener('pointerdown', e => { if (!e.target.closest('button, a')) cena.pular(); });
+  };
+  const cena = criarCena($('#cena'), (o, dados) => (AO[o] ? AO[o](dados) : tocar(o)));
+  const comecar = () => {
+    raiz.classList.add('jogando'); ver('#placar', true); ver('#pausar', true); ver('#dica', true); ver('#fim', false); ver('#pausa', false); pulos = 0; $('#recorde').textContent = recorde();
+    scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' }); modoSom('jogo'); cena.jogar(); document.activeElement?.blur();
+  };
+  const parar = () => { if (!raiz.classList.contains('jogando')) return; raiz.classList.remove('jogando'); for (const id of ['#placar', '#dica', '#fim', '#pausa', '#anuncio', '#poder']) ver(id, false); cena.parar(); modoSom('site'); };
+  const seguir = () => { ver('#pausa', false); modoSom('jogo'); cena.continuar(); document.activeElement?.blur(); };
+  pausarJogo = () => cena.pausar();
+  $('#jogar').onclick = comecar; $('#de-novo').onclick = comecar; $('#sair-jogo').onclick = parar; $('#pausar').onclick = () => cena.pausar(); $('#continuar').onclick = seguir; $('#sair-pausa').onclick = parar; $('#fim-cardapio').addEventListener('click', parar);
+  $('#desafiar').onclick = async () => {
+    const link = location.origin + location.pathname, texto = `Fiz ${fim.pts} pontos entregando pizza no castelo do Reino. Duvido você passar!`;
+    if (navigator.share) { try { await navigator.share({ text: texto, url: link }); } catch { /* a pessoa desistiu de enviar */ } } else open(`https://wa.me/?text=${encodeURIComponent(`${texto} ${link}`)}`, '_blank', 'noopener');
+  };
+  raiz.addEventListener('pointerdown', e => { if (!e.target.closest('button, a, .fim')) cena.pular(); });
+  for (const s of ['pointerup', 'pointercancel']) addEventListener(s, () => cena.soltar());
+  $('#cena').addEventListener('contextmenu', e => e.preventDefault()); // segurar o dedo não abre menu
   addEventListener('keydown', e => {
-    if (cena.modo !== 'jogo' || aberta) return;
-    if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); if (!e.repeat) cena.pular(); }
-    if (e.code === 'Escape') parar();
+    if (aberta || !raiz.classList.contains('jogando')) return;
+    const pulo = ['Space', 'ArrowUp', 'KeyW'].includes(e.code);
+    if (cena.modo === 'jogo') { if (pulo) { e.preventDefault(); if (!e.repeat) cena.pular(); } else if (e.code === 'KeyP' || e.code === 'Escape') cena.pausar(); }
+    else if (cena.modo === 'pausa') { if (e.code === 'Escape') parar(); else if (e.code === 'KeyP' || (pulo && e.target.tagName !== 'BUTTON')) { e.preventDefault(); seguir(); } }
+    else if (e.code === 'Escape') parar();
   });
-  new IntersectionObserver(([e]) => { if (!e.isIntersecting && raiz.classList.contains('jogando')) parar(); }).observe(raiz);
+  addEventListener('keyup', e => { if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) cena.soltar(); });
+  new IntersectionObserver(([e]) => { if (!e.isIntersecting) parar(); }).observe(raiz);
 }
 
 // ---------- início ----------
@@ -429,7 +458,7 @@ const raizCss = document.documentElement.style;
 raizCss.setProperty('--tijolos', `url(${tijolos()})`); [1, 2, 3].forEach(i => raizCss.setProperty(`--chama${i}`, `url(${url('chama' + i)})`));
 pintarIcones(document);
 const som = $('#som'), pintarSom = () => { som.setAttribute('aria-pressed', somLigado()); $('.px', som).style.backgroundImage = `url(${url(somLigado() ? 'som' : 'mudo')})`; };
-som.onclick = () => { recado(alternarSom() ? 'Sons ligados' : 'Sons desligados'); pintarSom(); }; pintarSom();
+som.onclick = () => { recado(alternarSom() ? 'Som ligado' : 'Som desligado'); pintarSom(); }; pintarSom(); prepararSom();
 if (!lgpd()) $('#lgpd').hidden = false; $('#lgpd-ok').onclick = () => { lgpd(1); $('#lgpd').hidden = true; };
 jogo();
 

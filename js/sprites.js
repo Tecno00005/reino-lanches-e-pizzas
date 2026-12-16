@@ -3,7 +3,7 @@
 export const COR = {
   k: '#1a1018', w: '#fff6e0', y: '#ffd23f', o: '#f28c28', r: '#d63a2f', d: '#8e1f24', b: '#8a4b22', n: '#55290f',
   t: '#d99a4e', c: '#f6dfa4', g: '#5fb548', G: '#2f7a35', s: '#c3ccd6', S: '#75828f', u: '#4a8fe0', U: '#23418a',
-  p: '#f58fb0', P: '#7a3fa0', m: '#59e0c5', M: '#1f8f86', e: '#ff5a1f', x: '#4a4658', X: '#2c2836',
+  p: '#f58fb0', P: '#7a3fa0', v: '#b877ea', m: '#59e0c5', M: '#1f8f86', e: '#ff5a1f', x: '#4a4658', X: '#2c2836',
 };
 
 const D = {
@@ -480,6 +480,81 @@ kkkkkkkkkkkkkk`,
 ..ewye..
 ...ee...`,
 
+  // ---------- jogo: vidas, poderes, morcegos e freguês ----------
+  coracao: `
+.kkk...kkk.
+krrrk.krrrk
+krwrrkrrrrk
+krrrrrrrrdk
+krrrrrrrrdk
+.krrrrrrdk.
+..krrrrdk..
+...krrdk...
+....kdk....
+.....k.....`,
+  escudo: `
+kkkkkkkkkkkk
+kssssyysssSk
+ksuuuyyuuuSk
+ksuuuyyuuuSk
+kyyyyyyyyyyk
+kyyyyyyyyyyk
+ksuuuyyuuuSk
+ksuuuyyuuUSk
+.ksuuyyuuSk.
+.ksuuyyuUSk.
+..kSuyyuSk..
+...kSyySk...
+....kkkk....`,
+  ima: `
+.kkkk..kkkk.
+kwwsk..kwwsk
+kssSk..kssSk
+krrdk..krrdk
+krrdk..krrdk
+krrdk..krrdk
+krrdk..krrdk
+krrddkkrrrdk
+krrrrrrrrrdk
+.krrrrrrrdk.
+..kddddddk..
+...kkkkkk...`,
+  morcego1: `
+k..............k
+kvk..........kvk
+kvvk..k..k..kvvk
+.kvPkkvkkvkkPvk.
+.kvvvvvvvvvvvvk.
+..kkPvyvvyvPkk..
+....kvvvvvvk....
+.....kvwwvk.....
+......kkkk......`,
+  morcego2: `
+......k..k......
+.....kvkkvk.....
+...kkvvvvvvkk...
+..kvvvyvvyvvvk..
+.kvvvvvvvvvvvvk.
+.kvPkvvwwvvkPvk.
+kvPk.kkvvkk.kPvk
+kvk....kk....kvk
+kk............kk`,
+  fregues: `
+...kkkkkk...
+..kbbbbbbk..
+..kbccccbk..
+..kckccckk..
+..kccccck...
+...kcrrk....
+...kkkkk....
+..kggggGk...
+..kggggGk...
+..kggyyGk...
+..kggggGk...
+..kggggGk...
+..knnknnk...
+..knk.knk...
+..kkk.kkk...`,
   // cavaleiro: corpo + 4 posições de pernas
   corpo: `
 .....rrr..............
@@ -1050,6 +1125,7 @@ const F = {
 
 const linhas = t => t.trim().split('\n');
 export const GRADE = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, linhas(v)]));
+GRADE.coracaoVazio = GRADE.coracao.map(l => l.replace(/[rwd]/g, 'X'));
 export const FIGURA = Object.fromEntries(Object.entries(F).map(([k, v]) => [k, linhas(v)]));
 
 const cacheTela = new Map();
