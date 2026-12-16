@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reino Lanches e Pizzas | Cardápio online em Imbituva, PR</title>
+<meta name="description" content="Pizzas, shawarmas, lanches artesanais, hot dogs, porções e bebidas em Imbituva, PR. Monte seu pedido e envie pelo WhatsApp, para entrega ou retirada.">
+<meta name="theme-color" content="#0f0b14">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Reino Lanches e Pizzas">
+<meta property="og:description" content="Monte seu pedido no cardápio do Reino e envie pelo WhatsApp.">
+<meta property="og:url" content="https://tecno00005.github.io/reino-lanches-e-pizzas/">
+<meta property="og:site_name" content="Reino Lanches e Pizzas">
+<meta property="og:image" content="https://tecno00005.github.io/reino-lanches-e-pizzas/assets/marca/icone-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Logo do Reino Lanches e Pizzas">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://tecno00005.github.io/reino-lanches-e-pizzas/">
+<link rel="icon" type="image/png" href="assets/marca/icone-180.png">
+<link rel="apple-touch-icon" href="assets/marca/icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Jacquard+24&family=Jersey+20&display=swap">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="preload" href="data/cardapio.json" as="fetch" crossorigin="anonymous">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="pular" href="#cardapio">Ir para o cardápio</a>
+
+<header class="topo">
+  <a class="topo-logo" href="#inicio" aria-label="Reino Lanches e Pizzas, início"><img src="assets/marca/logo.png" width="286" height="240" alt=""></a>
+  <p class="estado" id="estado" role="status"></p>
+  <nav class="topo-nav" aria-label="Principal">
+    <a href="#cardapio">Cardápio</a>
+    <button type="button" data-abrir="promocoes">Promoções</button>
+    <button type="button" data-abrir="pedidos">Pedidos</button>
+    <button type="button" data-abrir="perfil">Perfil</button>
+  </nav>
+  <div class="topo-acoes">
+    <button type="button" class="icone so-largo" data-abrir="busca" aria-label="Buscar no cardápio"><i class="px" data-px="busca"></i></button>
+    <button type="button" class="icone" id="som" aria-pressed="false" aria-label="Sons do site"><i class="px" data-px="mudo"></i></button>
+    <button type="button" class="bolsa" id="bolsa" data-abrir="sacola" aria-label="Abrir sacola"><i class="px" data-px="bau"></i><span class="bolsa-total" id="bolsa-total">Sacola</span><b class="bolsa-n" id="bolsa-n" hidden></b></button>
+  </div>
+</header>
+
+<main>
+  <section class="abertura" id="inicio" aria-labelledby="titulo">
+    <canvas id="cena" aria-hidden="true"></canvas>
+    <div class="abertura-veu" aria-hidden="true"></div>
+    <div class="abertura-txt" id="abertura-txt">
+      <div class="placa"><span class="corrente"></span><span class="corrente"></span><img src="assets/marca/logo.png" width="286" height="240" alt="Reino Lanches e Pizzas"></div>
+      <div class="chamada">
+        <h1 id="titulo">Bateu fome no castelo?</h1>
+        <p>Pizzas, shawarmas, lanches e porções em Imbituva. Escolha, monte do seu jeito e receba em casa.</p>
+        <div class="botoes">
+          <a class="bt bt-ouro" href="#cardapio">Ver o cardápio</a>
+          <button type="button" class="bt bt-pedra" id="jogar">Jogar a entrega</button>
+        </div>
+      </div>
+    </div>
+    <div class="placar" id="placar" hidden>
+      <span>Pontos <b id="pontos">0</b></span><span>Moedas <b id="moedas">0</b></span><span>Recorde <b id="recorde">0</b></span>
+      <button type="button" class="bt bt-pedra bt-mini" id="sair-jogo">Sair</button>
+    </div>
+    <p class="dica" id="dica" hidden>Toque na tela ou aperte espaço para pular</p>
+    <div class="fim" id="fim" hidden>
+      <p class="fim-t">A pizza caiu!</p>
+      <p id="fim-pts"></p>
+      <div class="botoes"><button type="button" class="bt bt-ouro" id="de-novo">Tentar de novo</button><a class="bt bt-pedra" href="#cardapio" id="fim-cardapio">Ver o cardápio</a></div>
+    </div>
+  </section>
+
+  <section class="painel-info" aria-label="Informações rápidas" id="info"></section>
+
+  <nav class="mapa" aria-label="Categorias do cardápio"><div class="mapa-trilho" id="mapa"></div></nav>
+  <div id="cardapio"><div id="salas"><noscript><p class="nota">Este cardápio precisa de JavaScript. Você também pode pedir pelo WhatsApp: (42) 99992-8579.</p></noscript></div></div>
+
+  <section class="visita" id="visita" aria-labelledby="visita-t"></section>
+</main>
+
+<footer class="rodape">
+  <img src="assets/marca/logo.png" width="143" height="120" alt="Reino Lanches e Pizzas" loading="lazy">
+  <p id="rodape-txt"></p>
+  <p class="fino">Os preços e a disponibilidade vêm do cadastro da loja.</p>
+</footer>
+
+<nav class="base" aria-label="Atalhos">
+  <a href="#inicio"><i class="px" data-px="castelo"></i>Início</a>
+  <button type="button" data-abrir="promocoes"><i class="px" data-px="promo"></i>Promoções</button>
+  <button type="button" data-abrir="busca"><i class="px" data-px="busca"></i>Busca</button>
+  <button type="button" data-abrir="pedidos"><i class="px" data-px="pergaminho"></i>Pedidos</button>
+  <button type="button" data-abrir="perfil"><i class="px" data-px="elmo"></i>Perfil</button>
+</nav>
+
+<dialog class="ficha" id="ficha" aria-labelledby="ficha-nome"></dialog>
+<dialog class="lateral" id="lateral" aria-labelledby="lateral-t"></dialog>
+<dialog class="janela" id="janela" aria-labelledby="janela-t"></dialog>
+<div class="recados" id="recados" popover="manual" role="status" aria-live="polite"></div>
+<div class="lgpd" id="lgpd" hidden><p>Sua sacola, seus dados e seus pedidos ficam guardados só neste aparelho, conforme a LGPD. O site não usa cookies de rastreamento.</p><button type="button" class="bt bt-ouro bt-mini" id="lgpd-ok">Entendi</button></div>
+</body>
+</html>
