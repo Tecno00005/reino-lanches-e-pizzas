@@ -2,6 +2,7 @@ import { D, carregar, atualizar, ouvir, foto, reais, situacao, semana, unitario,
 import { url, brasao, pizza, tijolos } from './sprites.js';
 import { criarCena } from './cena.js';
 import { tocar, alternarSom, somLigado, modoSom, faseSom, prepararSom } from './som.js';
+import { criarPortao } from './portao.js';
 import { ORIGEM, semAcento } from './transformar.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -458,7 +459,8 @@ const raizCss = document.documentElement.style;
 raizCss.setProperty('--tijolos', `url(${tijolos()})`); [1, 2, 3].forEach(i => raizCss.setProperty(`--chama${i}`, `url(${url('chama' + i)})`));
 pintarIcones(document);
 const som = $('#som'), pintarSom = () => { som.setAttribute('aria-pressed', somLigado()); $('.px', som).style.backgroundImage = `url(${url(somLigado() ? 'som' : 'mudo')})`; };
-som.onclick = () => { recado(alternarSom() ? 'Som ligado' : 'Som desligado'); pintarSom(); }; pintarSom(); prepararSom();
+som.onclick = () => { recado(alternarSom() ? 'Som ligado' : 'Som desligado'); pintarSom(); }; pintarSom();
+prepararSom(criarPortao(pintarSom)); // com o portão fechado, o som espera a pessoa entrar
 if (!lgpd()) $('#lgpd').hidden = false; $('#lgpd-ok').onclick = () => { lgpd(1); $('#lgpd').hidden = true; };
 jogo();
 

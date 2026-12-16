@@ -1,19 +1,21 @@
 // Sons do site. Navegando, toca a música da taverna. No jogo ela para e entram a trilha de fliperama e os efeitos.
-// Começa ligado. Como os navegadores só liberam áudio depois de um toque, a música entra no primeiro toque da visita.
+// Começa ligado. Como os navegadores só liberam áudio depois de um toque, quem dá a largada é o botão do portão (portao.js).
 
 const CHAVE = 'reino.musica', ARQUIVO = 'assets/som/taverna.mp3';
 const INICIO = 0.5, VOLTA = 2688000 / 44100; // trecho exato que se repete (o arquivo tem sobra dos dois lados)
-const VOLUME = 0.42;
+const VOLUME = 0.42, AMOSTRA = 170e3; // com este tanto de bytes (uns 12 s) já dá para começar, enquanto o resto chega
+const ABAFADO = 900, ABERTO = 20000; // filtro da música: do lado de fora do castelo e do lado de dentro
 
 const guardado = () => { try { return localStorage.getItem(CHAVE); } catch { return null; } };
 let ligado = guardado() !== '0', modo = 'site'; // site | jogo | quieto (pausa e fim de jogo: só efeitos)
-let ctx, mestre, baixando, taverna, toca, posicao = 0, dormir;
+let ctx, mestre, porta, baixando, taverna, parcial, toca, posicao = 0, dormir, fora = false;
 
 function abrir() {
   if (!ctx) {
     const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return;
     if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // iPhone: não corta a música que a pessoa já ouve
     ctx = new Audio(); mestre = ctx.createGain(); mestre.gain.value = 0; mestre.connect(ctx.destination);
+    porta = ctx.createBiquadFilter(); porta.type = 'lowpass'; porta.Q.value = 0.4; porta.frequency.value = fora ? ABAFADO : ABERTO; porta.connect(mestre);
   }
   acertar();
 }
@@ -21,16 +23,34 @@ function abrir() {
 function baixar() {
   baixando ??= (async () => {
     const r = await fetch(ARQUIVO); if (!r.ok) throw new Error(r.status);
-    taverna = await ctx.decodeAudioData(await r.arrayBuffer()); acertar();
+    const leitor = r.body.getReader(), partes = []; let tam = 0, provou = false;
+    for (;;) {
+      const { done, value } = await leitor.read(); if (done) break; partes.push(value); tam += value.length;
+      if (!provou && tam >= AMOSTRA) { provou = true; decodificar(partes).then(b => { if (!taverna) { taverna = b; parcial = true; acertar(); } }, () => {}); }
+    }
+    const b = await decodificar(partes); taverna = b; if (parcial) { parcial = false; emendar(); } acertar();
   })().catch(() => { baixando = undefined; }); // sem rede: tenta de novo no próximo toque
 }
+const decodificar = async partes => ctx.decodeAudioData(await new Blob(partes).arrayBuffer());
 
+// toca a partir de um ponto da música, com entrada rápida só para não estalar
+function fonteEm(t, ponto, g) {
+  const fonte = ctx.createBufferSource(), x = ctx.createGain(); fonte.buffer = taverna;
+  if (!parcial) { fonte.loop = true; fonte.loopStart = INICIO; fonte.loopEnd = INICIO + VOLTA; }
+  x.gain.setValueAtTime(0, t); x.gain.linearRampToValueAtTime(1, t + 0.04); fonte.connect(x).connect(g); fonte.start(t, INICIO + ponto); return { fonte, x };
+}
 function entrarTaverna() {
   if (toca) return; if (!taverna) return baixar();
-  const fonte = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
-  fonte.buffer = taverna; fonte.loop = true; fonte.loopStart = INICIO; fonte.loopEnd = INICIO + VOLTA;
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(VOLUME, t + 1.1);
-  fonte.connect(g).connect(mestre); fonte.start(t, INICIO + posicao); toca = { fonte, g, desde: t - posicao };
+  if (parcial && INICIO + posicao > taverna.duration - 1) return; // o pedaço que chegou já passou: espera a música inteira
+  const g = ctx.createGain(), t = ctx.currentTime;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(VOLUME, t + (fora ? 0.35 : 1.1)); g.connect(porta);
+  toca = { ...fonteEm(t, posicao, g), g, desde: t - posicao };
+}
+// a música inteira chegou: troca o pedaço por ela no mesmo ponto, sem dar para perceber
+function emendar() {
+  if (!toca) return; const t = ctx.currentTime + 0.06, velha = toca;
+  Object.assign(toca = { ...velha }, fonteEm(t, (t - velha.desde) % VOLTA, velha.g));
+  velha.x.gain.setValueAtTime(1, t); velha.x.gain.linearRampToValueAtTime(0, t + 0.04); velha.fonte.stop(t + 0.1);
 }
 function sairTaverna() {
   if (!toca) return; const t = ctx.currentTime;
@@ -126,11 +146,30 @@ export function alternarSom() {
   if (ligado) abrir(); else acertar();
   return ligado;
 }
-export function prepararSom() {
-  const liberar = e => { if (ligado && ctx?.state !== 'running' && !e.target.closest?.('#som')) abrir(); };
+
+// ---------- portão do castelo ----------
+// Chamada dentro do toque: libera o som, começa a música abafada e faz os barulhos da ponte (baque em 1,05 s) e da grade (até 1,7 s).
+export function entrarNoCastelo(quer, animado) {
+  if (quer !== ligado) { ligado = quer; try { localStorage.setItem(CHAVE, ligado ? '1' : '0'); } catch { /* navegação privada */ } }
+  if (!ligado) { fora = false; if (porta) porta.frequency.value = ABERTO; return acertar(); }
+  abrir(); if (!ctx) return;
+  const t = ctx.currentTime, f = porta.frequency; f.cancelScheduledValues(t);
+  if (!animado) { fora = false; f.setValueAtTime(ABERTO, t); return; }
+  f.setValueAtTime(ABAFADO, t); f.setValueAtTime(ABAFADO, t + 0.95); f.exponentialRampToValueAtTime(3200, t + 1.7); f.exponentialRampToValueAtTime(ABERTO, t + 2.6);
+  for (let i = 0; i < 11; i++) elo(0.12 + 0.86 * (i / 11) ** 0.62, 0.03 + i * 0.002); // correntes cada vez mais rápidas
+  nota(96, 1.05, 0.42, 'triangle', 0.36, 34); nota(150, 1.05, 0.16, 'sine', 0.2, 50); chiado(t + 1.05, 0.22, 0.1, 500); // a ponte bate no chão
+  for (let i = 0; i < 9; i++) elo(1.16 + i * 0.062, 0.026, 1.25); // a grade sobe
+}
+function elo(ini, vol, tom = 1) { nota((1500 + Math.random() * 500) * tom, ini, 0.05, 'square', vol * 0.35); nota(2730 * tom, ini, 0.07, 'triangle', vol); chiado(ctx.currentTime + ini, 0.035, vol, 3000); }
+// já dentro do castelo: a música fica limpa de vez, mesmo que a pessoa tenha pulado a animação
+export function abrirSom() { fora = false; if (porta) { const t = ctx.currentTime; porta.frequency.cancelScheduledValues(t); porta.frequency.setTargetAtTime(ABERTO, t, 0.12); } }
+
+export function prepararSom(noPortao) {
+  fora = !!noPortao;
+  const liberar = e => { if (!fora && ligado && ctx?.state !== 'running' && !e.target.closest?.('#som')) abrir(); };
   for (const g of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(g, liberar, { passive: true, capture: true });
   document.addEventListener('visibilitychange', acertar);
   if (!ligado || navigator.connection?.saveData) return; // com economia de dados, a música só baixa no primeiro toque
   const cedo = () => { if (ligado) abrir(); }; // deixa a música pronta e já toca se o navegador permitir
-  if (document.readyState === 'complete') setTimeout(cedo, 800); else addEventListener('load', () => setTimeout(cedo, 800));
+  if (fora) cedo(); else if (document.readyState === 'complete') setTimeout(cedo, 800); else addEventListener('load', () => setTimeout(cedo, 800));
 }

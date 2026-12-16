@@ -3,10 +3,10 @@ import { tela } from './sprites.js';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const CEU = ['#0e0a16', '#170f24', '#241436', '#3b1a44', '#5e2446', '#8c3440', '#bd5034', '#e27c34', '#f5ad4a'];
-const sorteio = s => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const novaTela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+export const sorteio = s => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const novaTela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 
-function pintarCeu(W, H, paleta) {
+export function pintarCeu(W, H, paleta) {
   const [c, x] = novaTela(W, H), n = paleta.length - 1, alto = H * 0.86;
   const cores = paleta.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   const im = x.createImageData(W, H);
@@ -21,7 +21,7 @@ function pintarCeu(W, H, paleta) {
   return c;
 }
 
-function pintarLua(r) {
+export function pintarLua(r) {
   const [c, x] = novaTela(r * 2 + 1, r * 2 + 1);
   for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
     const d = Math.hypot(i, j); if (d > r + 0.2) continue;

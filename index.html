@@ -24,12 +24,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Jacquard+24&family=Jersey+20&display=swap">
 <!-- Ao publicar mudança em css ou js, aumente o número de ?v= em todas as linhas abaixo: assim ninguém mistura arquivo novo com antigo. -->
-<link rel="stylesheet" href="css/estilo.css?v=2">
-<script type="importmap">{ "imports": { "./js/som.js": "./js/som.js?v=2", "./js/cena.js": "./js/cena.js?v=2", "./js/sprites.js": "./js/sprites.js?v=2", "./js/loja.js": "./js/loja.js?v=2", "./js/transformar.js": "./js/transformar.js?v=2" } }</script>
+<link rel="stylesheet" href="css/estilo.css?v=3">
+<script type="importmap">{ "imports": { "./js/som.js": "./js/som.js?v=3", "./js/cena.js": "./js/cena.js?v=3", "./js/sprites.js": "./js/sprites.js?v=3", "./js/loja.js": "./js/loja.js?v=3", "./js/transformar.js": "./js/transformar.js?v=3", "./js/portao.js": "./js/portao.js?v=3" } }</script>
 <link rel="preload" href="data/cardapio.json" as="fetch" crossorigin="anonymous">
-<script type="module" src="js/app.js?v=2"></script>
+<!-- O portão do castelo cobre o site até o primeiro toque. Link direto para um produto (?c=) entra sem passar por ele. -->
+<script>if (!/[?&]c=/.test(location.search)) document.documentElement.classList.add('na-porta');</script>
+<script type="module" src="js/app.js?v=3" onerror="document.documentElement.classList.remove('na-porta')"></script>
 </head>
 <body>
+<section class="portao" id="portao" role="dialog" aria-modal="true" aria-label="Entrada do castelo">
+  <div class="portao-luz" aria-hidden="true"></div>
+  <div class="portao-mundo">
+    <canvas aria-hidden="true"></canvas>
+    <div class="portao-placa"><span class="corrente"></span><span class="corrente"></span><img src="assets/marca/logo.png" width="286" height="240" alt="Reino Lanches e Pizzas"></div>
+  </div>
+  <div class="portao-acoes">
+    <button type="button" class="bt bt-ouro" id="entrar" onclick="this.dataset.cedo = 1">Entrar no castelo</button>
+    <button type="button" class="link" id="entrar-outro">Entrar sem som</button>
+  </div>
+</section>
 <a class="pular" href="#cardapio">Ir para o cardápio</a>
 
 <header class="topo">

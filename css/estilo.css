@@ -37,6 +37,26 @@ h1, h2, h3 { text-wrap: balance; }
 .botoes { display: flex; flex-wrap: wrap; gap: 12px; }
 .link { font: 400 1.2rem var(--hud); text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
 
+/* ---------- portão do castelo (entrada) ---------- */
+/* as proporções abaixo são as mesmas usadas no desenho, em js/portao.js */
+.portao { display: none; }
+.na-porta { overflow: hidden; }
+.na-porta .portao { display: block; position: fixed; inset: 0; z-index: 100; overflow: hidden; container-type: size; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.portao-luz { position: absolute; inset: 0; background: radial-gradient(circle var(--lr, 40vh) at 50% var(--ly, 58%), #ffe9a8, #ffc24a 28%, #d9741f 62%, #6b2a17 100%, #3a1512 150%); }
+.portao-mundo { position: absolute; inset: 0; background: #0e0a16; will-change: transform, opacity; }
+.pronto .portao-mundo { background: none; }
+.portao-mundo canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+.portao-placa { --arco: min(50cqw, 27cqh); --larg: min(27cqh, 66cqw); position: absolute; left: 50%; bottom: calc(26cqh + var(--arco) * 1.25 + 2.6cqh); width: var(--larg); translate: -50% 0; transform-origin: 50% -12%; animation: balanca 5.5s ease-in-out infinite; }
+.portao-placa img { width: 100%; padding: 4%; background: #5b3719; box-shadow: inset 0 0 0 4px #2b170f, inset 0 8px 0 0 #8a5a2c; clip-path: var(--canto); }
+.portao-placa .corrente { bottom: calc(100% - 10px); height: calc(59.9cqh - var(--arco) * 1.25 - var(--larg) * .84 + 10px); background: repeating-linear-gradient(0deg, #8f9aa6 0 4px, #4b535d 4px 8px, #2b2230 8px 10px); }
+.portao-acoes { position: absolute; inset: auto 16px max(3.4cqh, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 6px; transition: opacity .22s, transform .3s; }
+.portao-acoes .bt { min-height: clamp(56px, 7.4cqh, 84px); padding-inline: 1.4em; font-size: clamp(1.5rem, 3.1cqh, 2.3rem); animation: chamado 1.9s ease-in-out infinite; }
+.portao-acoes .link { padding: 0 14px; font-size: clamp(1.2rem, 2cqh, 1.5rem); text-shadow: 0 2px 0 #0e0a16, 0 0 10px #0e0a16; }
+@keyframes chamado { 50% { transform: scale(1.045); filter: brightness(1.12); } }
+.entrando .portao-acoes { opacity: 0; transform: translateY(16px); pointer-events: none; }
+.portao.some { opacity: 0; }
+@container (max-height: 480px) { .portao-acoes { display: flex; justify-content: center; align-items: center; gap: 12px; } .portao-acoes .bt { min-height: 52px; font-size: 1.4rem; } }
+
 /* ---------- topo ---------- */
 .topo { position: sticky; top: 0; z-index: 30; height: var(--topo); display: flex; align-items: center; gap: 20px; padding: 0 var(--margem); background: var(--noite); box-shadow: 0 4px 0 #2a1d2f; }
 .topo-logo { flex: none; }
